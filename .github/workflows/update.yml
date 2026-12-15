@@ -24,6 +24,6 @@ jobs:
         run: |
           git config user.name "deals-bot"
           git config user.email "deals-bot@users.noreply.github.com"
-          git add deals.json
+          git add deals.json history.json
           git commit -m "특가 데이터 갱신 $(date -u +%Y-%m-%dT%H:%MZ)" || echo "변경 없음"
           git push
