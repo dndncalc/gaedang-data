@@ -80,7 +80,15 @@ const out={updatedAt:now.toISOString(), disclosure:'본 앱은 쿠팡 파트너�
 const g=await call(`/products/goldbox?subId=${SUB}&imageSize=512x512`);
 out.today = g? g.map(slim) : (prev.today||[]).map(({chart,low,low30,drop,off,rec,first,hi,...r})=>r);
 await sleep(1200);
+// 쿠팡 검색 API는 1시간 10번 제한(1회 위반 24시간 차단, 3회면 파트너스 전체 차단) → 한 번 돌 때 분류 2개(검색 4번)만 새로 받고 나머지는 이전 값 유지
+const PER_RUN = +(process.env.SEARCH_CATS_PER_RUN || 2);
+const slot = Math.floor(Date.now()/3600e3);
+const pick = new Set(Array.from({length:PER_RUN},(_,i)=>UNIT_CATS[(slot*PER_RUN+i)%UNIT_CATS.length].id));
+const strip = ({chart,low,low30,drop,off,rec,first,hi,unit,cname,...r})=>r;
+const fresh = new Set();
 for(const c of UNIT_CATS){
+  const old=(prev.unit||[]).find(x=>x.id===c.id);
+  if(!pick.has(c.id) && old && old.items?.length){ out.unit.push({id:c.id,label:c.label,name:c.name,icon:c.icon,unit:c.unit,items:old.items.map(strip)}); continue; }
   let list=null;
   for(const kw of c.kw){
     const d=await call(`/products/search?keyword=${encodeURIComponent(kw)}&limit=10&subId=${SUB}&imageSize=300x300`);
@@ -89,12 +97,12 @@ for(const c of UNIT_CATS){
     await sleep(1200);
   }
   const meta={id:c.id,label:c.label,name:c.name,icon:c.icon,unit:c.unit};
-  if(!list){ const old=(prev.unit||[]).find(x=>x.id===c.id); if(old) out.unit.push({...old,...meta}); continue; }
+  if(!list){ if(old) out.unit.push({...meta,items:(old.items||[]).map(strip)}); continue; }
   let items=list.map(p=>{const n=parseCount(p.productName,c.unit); if(!n||n<=0) return null; if(c.need&&!c.need.test(p.productName)) return null; return {...slim(p),count:n,perUnit:Math.round(p.productPrice/n*10)/10};}).filter(Boolean);
   const seen=new Set(); items=items.filter(x=>{const k=x.id+'_'+x.price; if(seen.has(k))return false; seen.add(k); return true;});
   if(items.length>=3){ const s=[...items].map(x=>x.perUnit).sort((a,b)=>a-b); const med=s[Math.floor(s.length/2)]; items=items.filter(x=>x.perUnit>=med*0.45 && x.perUnit<=med*3); }
   items.sort((a,b)=>a.perUnit-b.perUnit);
-  out.unit.push({...meta,items});
+  out.unit.push({...meta,items}); fresh.add(c.id);
 }
 for(const [cid,label] of BEST_CATS){
   const d=await call(`/products/bestcategories/${cid}?limit=20&subId=${SUB}&imageSize=300x300`);
@@ -107,7 +115,7 @@ for(const [cid,label] of BEST_CATS){
 }
 // 가격 기록 갱신 → 항목에 기록 정보 붙이기
 for(const it of out.today) record(it);
-for(const u of out.unit) for(const it of u.items) record(it);
+for(const u of out.unit) if(fresh.has(u.id)) for(const it of u.items) record(it);
 for(const b of out.best) for(const it of b.items) record(it);
 out.today=out.today.map(enrich);
 out.unit=out.unit.map(u=>({...u,items:u.items.map(enrich)}));
@@ -117,5 +125,6 @@ const cut=Date.now()-30*864e5; for(const k of Object.keys(hist)) if(!seenNow.has
 fs.mkdirSync(path.dirname(OUT),{recursive:true});
 fs.writeFileSync(OUT, JSON.stringify(out));
 fs.writeFileSync(HIST, JSON.stringify(hist));
-console.log('저장',OUT,'오늘',out.today.length,'단가',out.unit.map(u=>u.name+':'+u.items.length).join(' '),'기록 상품',Object.keys(hist).length);
+console.log('새로 받은 분류',[...fresh].join(','),'| 저장',OUT,'오늘',out.today.length,'단가',out.unit.map(u=>u.name+':'+u.items.length).join(' '),'기록 상품',Object.keys(hist).length);
+
 
