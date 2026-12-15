@@ -1,12 +1,13 @@
 name: 특가 데이터 갱신
 on:
   schedule:
-    - cron: '0 21 * * *'   # 한국 06:00
-    - cron: '0 3 * * *'    # 한국 12:00
-    - cron: '0 9 * * *'    # 한국 18:00
+    - cron: '17 * * * *'   # 매시 17분(한국 시간도 매시 17분)
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: deals-update
+  cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -19,6 +20,7 @@ jobs:
         env:
           COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
           COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
+          SEARCH_CATS_PER_RUN: '2'
         run: node build_deals.mjs deals.json
       - name: 바뀐 데이터 저장
         run: |
@@ -26,4 +28,5 @@ jobs:
           git config user.email "deals-bot@users.noreply.github.com"
           git add deals.json history.json
           git commit -m "특가 데이터 갱신 $(date -u +%Y-%m-%dT%H:%MZ)" || echo "변경 없음"
+          git pull --rebase || true
           git push
