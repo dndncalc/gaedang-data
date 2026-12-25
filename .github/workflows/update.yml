@@ -20,7 +20,7 @@ jobs:
         env:
           COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
           COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
-          SEARCH_CATS_PER_RUN: '2'
+          SEARCH_CATS_PER_RUN: '4'
         run: node build_deals.mjs deals.json
       - name: 바뀐 데이터 저장
         run: |
