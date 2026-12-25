@@ -62,6 +62,7 @@ for(const c of UNIT_CATS){
     .map(x=>{const r=readItem(c,x.name,x.price); if(!r) return null; const {count,perUnit,size,base,...rest}=x; return {...rest,...r};}).filter(Boolean);
   items=dropOutliers(items).sort((a,b)=>a.perUnit-b.perUnit);
   unit.items=items;
+  if(list) console.log('받음',c.id,list.length,'씀',items.filter(x=>newKeys.has(optKey(x))).length,'| 거름:',newer.filter(x=>!items.some(y=>optKey(y)===optKey(x))).map(x=>x.name.slice(0,50)).join(' / ')||'없음');
   if(list){
     unit.at=iso; got.push(c.id);
     const f=items.filter(x=>newKeys.has(optKey(x))); fresh.push(...f);

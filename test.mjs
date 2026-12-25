@@ -49,6 +49,9 @@ t('검색 한도: 1시간에 8번을 넘지 않고 오래된 분류부터',()=>{
   assert.equal(pickCats(units,Array(5).fill(ago(64)),now).length,1);
   assert.equal(pickCats(units,Array(8).fill(ago(70)),now).length,4);
 });
+t('비어 있는 분류를 먼저 다시 받되 다른 분류를 막지 않음',()=>{ const now=Date.parse('2026-12-26T00:00:00Z'), ago=m=>new Date(now-m*60e3).toISOString(), full=[1,2,3];
+  const units=UNIT_CATS.map((c,i)=>({id:c.id,tried:ago(i*60),items:c.id==='bap'?[]:full})); assert.equal(pickCats(units,[],now)[0],'bap');
+  const again=UNIT_CATS.map((c,i)=>({id:c.id,tried:ago(c.id==='bap'?0:i<6?1500:60),items:c.id==='bap'?[]:full})); assert.ok(!pickCats(again,[],now).includes('bap')); });
 // 전체 실행 시험: 가짜 쿠팡으로 매시간 30번 돌린다
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gd-')); const mock=path.join(dir,'mock.mjs'), log=path.join(dir,'calls.txt');
 fs.writeFileSync(mock,`import fs from 'node:fs';
