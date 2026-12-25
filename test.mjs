@@ -37,6 +37,10 @@ t('같은 옵션이 실제로 내리면 할인',()=>{
   const e=enrich(h,item(1,9000)); assert.equal(e.drop,10); assert.equal(e.prev,10000); assert.equal(e.low,true);
 });
 t('옛 기록이 새 기록 뒤로 끼어들지 않음',()=>{ const h={}; record(h,item(1,9000),'2026-12-21T05:00:00Z'); record(h,item(1,10000),'2026-12-20T00:00:00Z'); assert.equal(h[optKey(item(1,1))].p.length,1); });
+t('새 물건 5가지(2026-12-25)',()=>{
+  for(const [id,name,n,base] of [['bap','오뚜기 흰밥, 210g, 24개',24],['ramen','오뚜기 진라면 매운맛 120g, 40개',40],['ramen','삼양라면, 5개입, 8개',40],['hotpack','하루온 군인핫팩 포켓용 대용량 핫팩 160g, 30개',30,208.3],['tuna','동원참치 라이트 스탠다드, 85g, 12개',12,980.4],['laver','곰곰 광천 도시락김, 5g, 32개',32,625]]){ const r=R(id,name,10000); assert.equal(r?.count,n,name); if(base) assert.equal(r.base,base,name); }
+  for(const [id,name] of [['bap','현미 가득 미미곤약밥 140kcal, 150g, 20개'],['bap','CJ 햇반 백미 + 찰잡곡밥 210g, 24개'],['ramen','소컵라면 20종 40개입, 40개'],['ramen','신라면 5봉 + 안성탕면 5봉, 10개'],['hotpack','붙이는 핫팩 60g, 50개'],['tuna','동원참치 선물세트 90g 9개, 9개'],['laver','광천김 이모카세 1호 도시락김 12p, 48g, 1개']]) assert.equal(R(id,name,10000),null,name);
+});
 t('검색 한도: 1시간에 8번을 넘지 않고 오래된 분류부터',()=>{
   const now=Date.parse('2026-12-25T10:00:00Z'), ago=m=>new Date(now-m*60e3).toISOString();
   const units=UNIT_CATS.map((c,i)=>({id:c.id,tried:ago(i*100)}));

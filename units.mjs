@@ -18,6 +18,11 @@ export const UNIT_CATS=[
  {id:'battery',label:'건전지',name:'AA 건전지',icon:'🔋',kw:['AA 건전지 대용량','알카라인 건전지 AA'],unit:'개',deny:/AAA/i},
  {id:'soymilk',label:'두유',name:'두유',icon:'🧃',kw:['두유 190ml','두유 24팩'],unit:'팩',base:{of:'ml',per:100,label:'100ml당',max:1000}},
  {id:'zipper',label:'지퍼백',name:'지퍼백',icon:'🛍️',kw:['지퍼백 대용량','위생백 지퍼백'],unit:'매',deny:/세트/},
+ {id:'bap',label:'즉석밥',name:'즉석밥',icon:'🍙',kw:['즉석밥 210g','오뚜기밥 210g'],unit:'개',need:/(200|210)\s*g/,deny:/죽|곤약|컵반|덮밥|잡곡|현미|흑미|선물/},
+ {id:'ramen',label:'라면',name:'봉지라면',icon:'🍜',kw:['봉지라면 40개','라면 120g 40개'],unit:'개',deny:/컵|용기|쌀라면|세트|멀티라면|사리|\+|각 ?\d/,maxG:150},
+ {id:'hotpack',label:'핫팩',name:'핫팩',icon:'🔥',kw:['핫팩 대용량','군인 핫팩 포켓용'],unit:'개',deny:/붙이는|발난로|발바닥|신발|충전|찜질|USB|보온대/i,base:{of:'g',per:100,label:'100g당',max:250}},
+ {id:'tuna',label:'참치',name:'참치캔',icon:'🐟',kw:['참치캔','참치캔 100g'],unit:'개',deny:/세트|업소용|파우치/,base:{of:'g',per:100,label:'100g당',max:300}},
+ {id:'laver',label:'김',name:'도시락김',icon:'🌊',kw:['도시락김','도시락김 5g'],unit:'개',deny:/세트|김밥|자반|가루|스낵/,base:{of:'g',per:10,label:'10g당',max:20}},
 ];
 export const catOf=id=>UNIT_CATS.find(c=>c.id===id);
 
@@ -44,6 +49,9 @@ export function parseCount(name, unit){
 
 // 1개의 크기(길이 m, 장수, ml). 옵션 칸에서만 읽고, 없으면 null
 export function parseSize(name, of){
+  if(of==='g'){ // 무게는 제목에 적힌 경우가 많다. 서로 다른 무게가 둘 이상이면 판단하지 않는다
+    const g=new Set([...String(name).matchAll(/(\d+(?:\.\d+)?)\s*g(?![a-z])/gi)].map(m=>+m[1])); return g.size===1?[...g][0]:null;
+  }
   for(const t of tokens(name)){
     let m;
     if(of==='m' && (m=t.match(/^(\d+(?:\.\d+)?)\s*m$/i))) return +m[1];
